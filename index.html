@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Datos que nadie pidió</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #fafaf7;
+      --text: #111;
+      --muted: #aaa;
+      --accent: #111;
+      --font: 'Times New Roman', Times, serif;
+      --mono: 'Courier New', monospace;
+      --max: 680px;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      min-height: 100vh;
+    }
+
+    /* Cabecera fija */
+    .site-header {
+      position: sticky;
+      top: 0;
+      background: var(--bg);
+      border-bottom: 1px solid #e0e0e0;
+      z-index: 10;
+      padding: 0.9rem 2rem;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      max-width: 100%;
+    }
+
+    .site-title {
+      font-size: 0.85rem;
+      font-family: var(--mono);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .site-counter {
+      font-size: 0.7rem;
+      font-family: var(--mono);
+      color: var(--muted);
+    }
+
+    /* Feed */
+    #feed {
+      max-width: var(--max);
+      margin: 0 auto;
+      padding: 0 2rem 8rem;
+    }
+
+    .stat {
+      padding: 3.5rem 0;
+      border-bottom: 1px solid #e8e8e4;
+      animation: appear 0.4s ease both;
+    }
+
+    @keyframes appear {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .stat-number {
+      font-family: var(--mono);
+      font-size: 0.65rem;
+      color: var(--muted);
+      letter-spacing: 0.08em;
+      margin-bottom: 1rem;
+      text-transform: uppercase;
+    }
+
+    .stat-text {
+      font-size: clamp(1.3rem, 3.5vw, 1.9rem);
+      line-height: 1.35;
+      font-weight: normal;
+    }
+
+    .stat-text strong {
+      font-weight: normal;
+      border-bottom: 2px solid var(--text);
+    }
+
+    .stat-source {
+      margin-top: 1rem;
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      color: var(--muted);
+      font-style: normal;
+    }
+
+    /* Tipos especiales */
+    .stat.big .stat-text {
+      font-size: clamp(1.8rem, 5vw, 2.8rem);
+      line-height: 1.2;
+    }
+
+    .stat.study .stat-text {
+      font-size: clamp(1rem, 2.5vw, 1.3rem);
+      color: #444;
+      font-style: italic;
+    }
+
+    /* Sentinel */
+    #sentinel {
+      height: 80px;
+    }
+
+    /* Footer link */
+    .newsletter-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0; right: 0;
+      background: var(--text);
+      color: var(--bg);
+      text-align: center;
+      padding: 0.75rem 1rem;
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      letter-spacing: 0.04em;
+    }
+
+    .newsletter-bar a {
+      color: var(--bg);
+      text-decoration: underline;
+    }
+
+    @media (max-width: 600px) {
+      .site-header { padding: 0.75rem 1rem; }
+      #feed { padding: 0 1rem 6rem; }
+      .stat { padding: 2.5rem 0; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="site-header">
+    <span class="site-title">Datos que nadie pidió</span>
+    <span class="site-counter" id="counter">— datos</span>
+  </header>
+
+  <main id="feed"></main>
+  <div id="sentinel"></div>
+
+  <div class="newsletter-bar">
+    Más datos inútiles en formato newsletter → <a href="https://leonardohansa.com" target="_blank">leonardohansa.com</a>
+  </div>
+
+  <script>
+    // ── LISTAS ──────────────────────────────────────────────────────────────
+
+    const pct = () => Math.floor(Math.random() * 89) + 2; // 2–90
+    const pctHigh = () => Math.floor(Math.random() * 30) + 68; // 68–97
+    const pctLow = () => Math.floor(Math.random() * 20) + 3;  // 3–22
+    const nOf = () => Math.floor(Math.random() * 8) + 2; // 2–9
+    const veces = () => (Math.random() * 3.8 + 1.1).toFixed(1); // 1.1–4.9
+    const year = () => Math.floor(Math.random() * 14) + 2008; // 2008–2021
+
+    const animales = [
+      "flamencos", "delfines", "pingüinos", "koalas", "canguros",
+      "avestruces", "pandas", "mapaches", "tortugas", "ciervos",
+      "caballos", "vacas", "cuervos", "pulpos", "gaviotas",
+      "murciélagos", "cabras", "loros", "nutrias", "zorros",
+    ];
+
+    const profesiones = [
+      "contables", "dentistas", "meteorólogos", "fontaneros", "arqueólogos",
+      "cartógrafos", "taxidermistas", "bibliotecarios", "actuarios",
+      "notarios", "topógrafos", "panaderos", "buzos", "intérpretes",
+      "cerrajeros", "guardabosques", "técnicos de ascensores",
+    ];
+
+    const cosas = [
+      "el silencio", "los martes", "las reuniones de menos de diez minutos",
+      "el pan de molde", "las instrucciones de montaje", "los semáforos en ámbar",
+      "los correos sin asunto", "las notificaciones de bienvenida",
+      "los formularios de tres páginas", "el olor a gasolina",
+      "las canciones que no recuerdan cómo empiezan", "los elevadores lentos",
+      "los cables sin etiquetar", "los menús de doce páginas",
+      "las despedidas que duran más que la visita",
+    ];
+
+    const dias = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"];
+
+    const acciones = [
+      "mentido sobre haber leído el contrato",
+      "fingido entender una explicación",
+      "guardado un cable sin saber de qué era",
+      "dicho que ya casi han terminado cuando acababan de empezar",
+      "rellenado un formulario con datos inventados",
+      "fingido reconocer a alguien en la calle",
+      "dicho 'yo también lo iba a decir'",
+      "aplazado algo urgente más de tres semanas",
+      "respondido 'en camino' sin haber salido de casa",
+      "buscado en Google algo que ya sabían",
+      "cerrado una pestaña por error y fingido que era intencionado",
+      "dicho 'lo miro y te digo' sin intención de mirarlo",
+      "fingido haber visto una película que no han visto",
+      "comprado algo 'por si acaso' que nunca usaron",
+    ];
+
+    const adjetivos = [
+      "diestros", "madrugadores", "que usan dos monitores",
+      "que doblan la ropa inmediatamente", "con nombre de cuatro letras",
+      "que piden sin mirar el precio", "que leen el manual",
+      "que llegan cinco minutos antes", "que silencian el móvil en reuniones",
+      "que responden correos el mismo día",
+      "que apagan las luces al salir", "que ponen el intermitente siempre",
+    ];
+
+    const ciudadesInventadas = [
+      "Brondheim del Este", "Kalverstraat University", "Instituto de Ciencias de Mölk",
+      "Universidad de Brattlevik", "Centro de Estudios de Flogmoor",
+      "Instituto Tecnológico de Drenneth", "Escuela de Investigación de Tolvern",
+      "Universidad de Klausberg", "Laboratorios Westmoor", "Academia de Gronvik",
+    ];
+
+    const fenomenos = [
+      "la productividad", "la toma de decisiones", "el estado de ánimo",
+      "la percepción del tiempo", "la tolerancia al ruido",
+      "la confianza en instituciones", "el apetito", "la memoria a corto plazo",
+      "la predisposición a colaborar", "la creatividad",
+    ];
+
+    const objetos = [
+      "bolígrafos sin tinta", "cables USB-A", "pilas sin carga",
+      "bolsas de plástico dentro de otras bolsas de plástico",
+      "cargadores de móviles de modelos anteriores",
+      "manuales de electrodomésticos ya desaparecidos",
+      "monedas de países que ya no existen",
+      "llaves sin cerradura conocida",
+      "auriculares con solo un lado funcionando",
+      "botones sueltos sin prenda identificada",
+    ];
+
+    const rand = arr => arr[Math.floor(Math.random() * arr.length)];
+
+    // ── PLANTILLAS ──────────────────────────────────────────────────────────
+
+    const plantillas = [
+      () => ({
+        text: `El <strong>${pct()}%</strong> de los ${rand(animales)} prefieren ${rand(cosas)} los ${rand(dias)}.`,
+        source: null,
+        type: 'normal'
+      }),
+      () => ({
+        text: `<strong>${nOf()} de cada 10</strong> ${rand(profesiones)} han ${rand(acciones)} al menos una vez en el último año.`,
+        source: null,
+        type: 'normal'
+      }),
+      () => ({
+        text: `Las personas ${rand(adjetivos)} tienen un <strong>${pct()}%</strong> más de probabilidad de ${rand(acciones)}.`,
+        source: null,
+        type: 'normal'
+      }),
+      () => ({
+        text: `<strong>${pctHigh()}%</strong>`,
+        source: `Porcentaje de ${rand(profesiones)} que han ${rand(acciones)}.`,
+        type: 'big'
+      }),
+      () => ({
+        text: `Un estudio de ${rand(ciudadesInventadas)} (${year()}) concluye que ${rand(fenomenos)} se ve afectada negativamente por ${rand(cosas)}, especialmente entre ${rand(profesiones)}.`,
+        source: `n = ${Math.floor(Math.random() * 900) + 120}. p < 0.05.`,
+        type: 'study'
+      }),
+      () => ({
+        text: `El hogar medio español contiene <strong>${Math.floor(Math.random() * 12) + 3}</strong> ${rand(objetos)}.`,
+        source: null,
+        type: 'normal'
+      }),
+      () => ({
+        text: `Los ${rand(animales)} son <strong>${veces()}x</strong> más propensos a ${rand(acciones)} que los ${rand(animales)}.`,
+        source: `Fuente: ${rand(ciudadesInventadas)}, ${year()}.`,
+        type: 'normal'
+      }),
+      () => ({
+        text: `Solo el <strong>${pctLow()}%</strong> de los ${rand(profesiones)} puede identificar correctamente ${rand(cosas)}.`,
+        source: null,
+        type: 'normal'
+      }),
+      () => ({
+        text: `Cada ${rand(dias)}, aproximadamente <strong>${Math.floor(Math.random() * 9000) + 1000}</strong> personas en Europa ${rand(acciones)} sin ser conscientes de ello.`,
+        source: null,
+        type: 'normal'
+      }),
+      () => ({
+        text: `${rand(fenomenos).charAt(0).toUpperCase() + rand(fenomenos).slice(1)} cae un <strong>${pct()}%</strong> cuando hay ${rand(cosas)} presente.`,
+        source: `${rand(ciudadesInventadas)}, ${year()}.`,
+        type: 'normal'
+      }),
+      () => ({
+        text: `<strong>${pctHigh()}%</strong> de los ${rand(profesiones)} afirma no haber leído nunca el manual de algo que usa a diario.`,
+        source: null,
+        type: 'normal'
+      }),
+      () => ({
+        text: `En promedio, un ${rand(animales).slice(0,-1)} adulto pasa <strong>${Math.floor(Math.random() * 4) + 1} horas</strong> al día en actividades que no tienen nombre oficial.`,
+        source: null,
+        type: 'normal'
+      }),
+    ];
+
+    // ── MOTOR ───────────────────────────────────────────────────────────────
+
+    const feed = document.getElementById('feed');
+    const counterEl = document.getElementById('counter');
+    let total = 0;
+    const BATCH = 8;
+
+    function generateStat() {
+      const plantilla = plantillas[Math.floor(Math.random() * plantillas.length)];
+      return plantilla();
+    }
+
+    function addBatch() {
+      for (let i = 0; i < BATCH; i++) {
+        const stat = generateStat();
+        total++;
+
+        const el = document.createElement('div');
+        el.className = `stat${stat.type !== 'normal' ? ' ' + stat.type : ''}`;
+        el.style.animationDelay = `${i * 40}ms`;
+
+        const num = document.createElement('div');
+        num.className = 'stat-number';
+        num.textContent = `#${String(total).padStart(4, '0')}`;
+
+        const text = document.createElement('p');
+        text.className = 'stat-text';
+        text.innerHTML = stat.text;
+
+        el.appendChild(num);
+        el.appendChild(text);
+
+        if (stat.source) {
+          const src = document.createElement('div');
+          src.className = 'stat-source';
+          src.textContent = stat.source;
+          el.appendChild(src);
+        }
+
+        feed.appendChild(el);
+      }
+
+      counterEl.textContent = `${total} datos`;
+    }
+
+    // IntersectionObserver para carga infinita
+    const sentinel = document.getElementById('sentinel');
+    const observer = new IntersectionObserver((entries) => {
+      if (entries[0].isIntersecting) addBatch();
+    }, { rootMargin: '200px' });
+
+    observer.observe(sentinel);
+
+    // Carga inicial
+    addBatch();
+  </script>
+</body>
+</html>
